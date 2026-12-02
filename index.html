@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tim Sosmed & Sales Tracker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 font-sans text-gray-800">
+
+<!-- LOGIN -->
+<div id="loginSection" class="min-h-screen flex items-center justify-center p-4">
+  <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
+    <h1 class="text-2xl font-bold text-center text-blue-600 mb-1">Team Performance Tracker</h1>
+    <p class="text-xs text-gray-500 text-center mb-6">Login menggunakan akun email masing-masing</p>
+    <form id="loginForm" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium mb-1">Email</label>
+        <input type="email" id="loginEmail" required placeholder="nama@gmail.com" class="w-full border rounded-lg p-2.5 bg-gray-50">
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Password</label>
+        <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full border rounded-lg p-2.5 bg-gray-50">
+      </div>
+      <p id="loginError" class="text-xs text-red-600 hidden"></p>
+      <button type="submit" id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg cursor-pointer">Masuk Dashboard</button>
+      <p class="text-xs text-gray-400 text-center">Lupa password? Hubungi admin untuk reset.</p>
+    </form>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboardSection" class="hidden min-h-screen flex flex-col">
+  <nav class="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
+    <div>
+      <h2 class="text-xl font-bold text-blue-600">Tracker Tim Marketing</h2>
+      <p id="roleBadge" class="text-xs font-semibold text-gray-500"></p>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" id="changePwBtn" class="bg-blue-100 text-blue-700 px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-200 cursor-pointer">Ganti Password</button>
+      <button type="button" id="logoutBtn" class="bg-red-100 text-red-600 px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-red-200 cursor-pointer">Keluar</button>
+    </div>
+  </nav>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-6 space-y-6">
+
+    <!-- PANEL ADMIN -->
+    <div id="adminSection" class="hidden space-y-6">
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-amber-900"><strong>Status Firestore:</strong> koleksi <code>teams</code>, <code>users</code> dan <code>products</code> dibuat otomatis. Jika belum muncul, klik tombol di kanan.</div>
+        <button type="button" id="initAllCollectionsBtn" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg cursor-pointer">Buat / Sinkronkan Koleksi Sekarang</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Grup Tim -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-purple-100">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-bold text-lg text-purple-700">👥 Buat / Edit Grup &amp; Tim</h3>
+            <button type="button" id="cancelEditTeamBtn" class="hidden text-xs text-gray-500 hover:underline cursor-pointer">Batal Edit</button>
+          </div>
+          <p class="text-xs text-gray-500 mb-4">Buat grup tim baru atau ubah nama tim &amp; email Manager/Leader.</p>
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-medium mb-1">ID Tim (unik)</label><input type="text" id="newTeamId" placeholder="misal: tim_alpha" class="w-full border rounded-lg p-2 text-sm"></div>
+              <div><label class="block text-xs font-medium mb-1">Nama Grup / Tim</label><input type="text" id="newTeamName" placeholder="misal: Tim CRO Alpha" class="w-full border rounded-lg p-2 text-sm"></div>
+            </div>
+            <div><label class="block text-xs font-medium mb-1">Email Manager / Leader Tim</label><input type="email" id="newTeamLeaderEmail" placeholder="leader@gmail.com" class="w-full border rounded-lg p-2 text-sm"></div>
+            <button type="button" id="createTeamBtn" class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold px-4 py-2 rounded-lg cursor-pointer">Simpan Grup / Tim</button>
+          </div>
+        </div>
+
+        <!-- Akun -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-purple-100">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-bold text-lg text-purple-700">✏️ Tambah / Edit Akun</h3>
+            <button type="button" id="cancelEditUserBtn" class="hidden text-xs text-gray-500 hover:underline cursor-pointer">Batal Edit</button>
+          </div>
+          <p class="text-xs text-gray-500 mb-4">Akun baru otomatis dibuatkan login-nya. Tidak perlu lagi ke Firebase Console.</p>
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-medium mb-1">Nama Lengkap</label><input type="text" id="newUserName" placeholder="Nama anggota / leader" class="w-full border rounded-lg p-2 text-sm"></div>
+              <div><label class="block text-xs font-medium mb-1">Email Akun</label><input type="email" id="newUserEmail" placeholder="user@gmail.com" class="w-full border rounded-lg p-2 text-sm"></div>
+            </div>
+            <div id="newUserPasswordWrap">
+              <label class="block text-xs font-medium mb-1">Password Awal (minimal 6 karakter, hanya untuk akun baru)</label>
+              <input type="text" id="newUserPassword" placeholder="misal: Heritage123" class="w-full border rounded-lg p-2 text-sm">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium mb-1">Role</label>
+                <select id="newUserRole" class="w-full border rounded-lg p-2 text-sm bg-gray-50">
+                  <option value="CRO">CRO</option><option value="MANAGER">MANAGER</option><option value="LEADER">LEADER</option><option value="ADMIN">ADMIN</option>
+                </select>
+              </div>
+              <div><label class="block text-xs font-medium mb-1">Grup / Tim</label><select id="newUserTeam" class="w-full border rounded-lg p-2 text-sm bg-gray-50"></select></div>
+            </div>
+            <button type="button" id="saveUserBtn" class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold px-4 py-2 rounded-lg cursor-pointer">Simpan Akun</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow-sm overflow-x-auto">
+        <h4 class="font-bold text-md mb-3">Daftar Grup / Tim</h4>
+        <table class="w-full text-sm text-left border-collapse">
+          <thead><tr class="bg-gray-50 border-b text-gray-600"><th class="p-2.5">ID Tim</th><th class="p-2.5">Nama Tim</th><th class="p-2.5">Email Leader / Manager</th><th class="p-2.5">Aksi</th></tr></thead>
+          <tbody id="adminTeamsTableBody" class="divide-y"></tbody>
+        </table>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow-sm overflow-x-auto">
+        <h4 class="font-bold text-md mb-3">Daftar Akun Admin, Manager, Leader &amp; CRO</h4>
+        <table class="w-full text-sm text-left border-collapse">
+          <thead><tr class="bg-gray-50 border-b text-gray-600"><th class="p-2.5">Nama</th><th class="p-2.5">Email</th><th class="p-2.5">Role</th><th class="p-2.5">Tim</th><th class="p-2.5">Status</th><th class="p-2.5">Aksi</th></tr></thead>
+          <tbody id="adminUsersTableBody" class="divide-y"></tbody>
+        </table>
+      </div>
+
+      <!-- Katalog produk -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-emerald-100 space-y-4">
+        <div>
+          <h3 class="font-bold text-lg text-emerald-700">🏷️ Kelola Nama &amp; Harga Produk (Firestore)</h3>
+          <p class="text-xs text-gray-500">Edit nama produk, omset dasar, atau komisi. Perubahan langsung tersimpan ke Firebase.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-emerald-50/50 p-4 rounded-xl border border-emerald-100">
+          <div class="md:col-span-2"><label class="block text-xs font-medium mb-1">Nama Produk Baru</label><input type="text" id="newProdName" placeholder="Contoh: SBU Kecil (bujkn)" class="w-full border rounded-lg p-2 text-sm bg-white"></div>
+          <div><label class="block text-xs font-medium mb-1">Harga Dasar / Omset (Rp)</label><input type="number" id="newProdOmset" min="0" value="0" class="w-full border rounded-lg p-2 text-sm bg-white"></div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Komisi (Rp)</label>
+            <div class="flex gap-2">
+              <input type="number" id="newProdCommission" min="0" value="0" class="w-full border rounded-lg p-2 text-sm bg-white">
+              <button type="button" id="addProductBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 rounded-lg shrink-0 cursor-pointer">+ Tambah</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <input type="text" id="adminProdSearch" placeholder="Cari nama produk untuk diedit..." class="border rounded-lg px-3 py-1.5 text-sm w-full md:w-80">
+          <span id="adminProdCountLabel" class="text-xs text-gray-500"></span>
+        </div>
+        <div class="overflow-x-auto max-h-96 overflow-y-auto border rounded-lg">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-gray-50 border-b text-gray-600 sticky top-0"><tr><th class="p-2.5">Nama Produk</th><th class="p-2.5 w-44">Omset (Rp)</th><th class="p-2.5 w-44">Komisi (Rp)</th><th class="p-2.5 w-36">Aksi</th></tr></thead>
+            <tbody id="adminProductsTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER -->
+    <div id="staffFilterBar" class="hidden bg-white p-4 rounded-xl shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="flex items-center gap-2"><span class="font-semibold text-sm">Grup / Tim:</span><select id="viewTeamSelect" class="border rounded-lg px-3 py-1.5 text-sm bg-purple-50 font-medium text-purple-800"></select></div>
+        <div class="flex items-center gap-2"><span class="font-semibold text-sm">Anggota CRO:</span><select id="viewMemberSelect" class="border rounded-lg px-3 py-1.5 text-sm bg-blue-50 font-medium text-blue-700"></select></div>
+        <div class="flex items-center gap-2"><span class="font-semibold text-sm">Bulan:</span><input type="month" id="monthPicker" class="border rounded-lg px-3 py-1.5 text-sm bg-gray-50 font-medium"></div>
+      </div>
+      <div id="activeMonthLabel" class="text-sm text-gray-500"></div>
+    </div>
+
+    <!-- PANEL TAMBAH CRO (LEADER / MANAGER) -->
+    <div id="leaderCroSection" class="hidden bg-white p-6 rounded-xl shadow-sm border border-purple-100">
+      <h3 class="font-bold text-lg text-purple-700 mb-1">➕ Tambah Akun CRO ke Tim Saya</h3>
+      <p class="text-xs text-gray-500 mb-4">Akun CRO baru otomatis dibuatkan login-nya dan langsung masuk ke tim: <strong id="leaderCroTeamLabel">-</strong></p>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <div><label class="block text-xs font-medium mb-1">Nama Lengkap CRO</label><input type="text" id="leaderCroName" placeholder="Nama CRO" class="w-full border rounded-lg p-2 text-sm"></div>
+        <div><label class="block text-xs font-medium mb-1">Email Akun</label><input type="email" id="leaderCroEmail" placeholder="cro@gmail.com" class="w-full border rounded-lg p-2 text-sm"></div>
+        <div><label class="block text-xs font-medium mb-1">Password Awal (min. 6 karakter)</label><input type="text" id="leaderCroPassword" placeholder="misal: Heritage123" class="w-full border rounded-lg p-2 text-sm"></div>
+        <button type="button" id="leaderAddCroBtn" class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold px-4 py-2 rounded-lg cursor-pointer">Tambah CRO</button>
+      </div>
+    </div>
+
+    <!-- PANEL MANAGER / LEADER / ADMIN -->
+    <div id="managerFinancialSection" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-blue-500"><p class="text-xs text-gray-500 uppercase">Target Penghasilan Bulanan</p><p id="statTargetPenghasilan" class="text-xl font-bold mt-1">Rp 0</p></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-green-500"><p class="text-xs text-gray-500 uppercase">Total Penghasilan (Refund + Komisi)</p><p id="statTotalPenghasilan" class="text-xl font-bold text-green-600 mt-1">Rp 0</p><p id="statDetailKomisiRefund" class="text-xs text-gray-400 mt-1">Refund: Rp 0 + Komisi: Rp 0</p></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-indigo-500"><p class="text-xs text-gray-500 uppercase">Omset Tercatat Bulan Ini</p><p id="statOmsetBulan" class="text-xl font-bold text-indigo-700 mt-1">Rp 0</p></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-purple-500"><p class="text-xs text-gray-500 uppercase">Progres SPH / Invoice</p><p id="statSphInv" class="text-lg font-bold mt-1">0 SPH / 0 INV</p><p id="statSphInvDetail" class="text-xs text-gray-500 mt-1">Status: - | Nilai: Rp 0</p></div>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-blue-100">
+        <h3 class="font-bold text-lg mb-1">🛒 Input Closingan &amp; Produk Terjual</h3>
+        <p class="text-xs text-gray-500 mb-4">Pilih produk dari katalog agar omset &amp; komisi terisi otomatis. Refund = Nilai Closing − Omset. Total Penghasilan = Refund + Komisi.</p>
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
+          <div><label class="block text-xs font-medium mb-1">Tanggal Closing</label><input type="date" id="closingDate" class="w-full border rounded-lg p-2 text-sm"></div>
+          <div><label class="block text-xs font-medium mb-1">Tipe Klien</label><select id="closingClientType" class="w-full border rounded-lg p-2 text-sm bg-gray-50"><option value="baru">Klien Baru</option><option value="lama">Klien Lama</option></select></div>
+          <div class="md:col-span-3">
+            <label class="block text-xs font-medium mb-1">Pilih / Cari Produk</label>
+            <select id="productSelect" class="w-full border rounded-lg p-2 text-sm bg-gray-50 mb-1.5"></select>
+            <input type="text" id="productFilterText" placeholder="Ketik cepat nama produk untuk memfilter..." class="w-full border rounded-lg p-1.5 text-xs">
+          </div>
+          <div><label class="block text-xs font-medium mb-1">Jumlah (Qty)</label><input type="number" id="closingQty" min="1" value="1" class="w-full border rounded-lg p-2 text-sm"></div>
+        </div>
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-5 gap-3 bg-blue-50/60 p-4 rounded-xl border border-blue-100">
+          <div><label class="block text-xs font-medium text-gray-600 mb-1">Harga Dasar / Omset</label><input type="number" id="autoOmset" min="0" value="0" class="w-full border rounded-lg p-2 text-sm bg-white font-semibold"></div>
+          <div><label class="block text-xs font-medium text-gray-600 mb-1">Nilai Closing (Rp)</label><input type="number" id="closingValue" min="0" value="0" class="w-full border rounded-lg p-2 text-sm bg-white font-semibold"></div>
+          <div><label class="block text-xs font-medium text-amber-700 mb-1">Refund (Closing − Omset)</label><input type="number" id="autoRefund" min="0" value="0" class="w-full border rounded-lg p-2 text-sm bg-amber-50 font-semibold text-amber-800"></div>
+          <div><label class="block text-xs font-medium text-blue-700 mb-1">Komisi</label><input type="number" id="autoCommission" min="0" value="0" class="w-full border rounded-lg p-2 text-sm bg-white font-semibold text-blue-700"></div>
+          <div><label class="block text-xs font-bold text-green-700 mb-1">Refund + Komisi = Total</label><div id="previewTotalPayout" class="w-full border border-green-300 rounded-lg p-2 text-sm bg-green-50 font-bold text-green-800">Rp 0</div></div>
+        </div>
+        <div class="mt-4 flex justify-end"><button type="button" id="addClosingBtn" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2 rounded-lg cursor-pointer">+ Catat Closingan</button></div>
+        <div class="mt-6 overflow-x-auto">
+          <h4 class="font-semibold text-sm text-gray-700 mb-2">Daftar Closingan &amp; Produk Terjual di Bulan Ini</h4>
+          <table class="w-full text-sm text-left border-collapse">
+            <thead><tr class="bg-gray-50 border-b text-gray-600"><th class="p-2.5">Tanggal</th><th class="p-2.5">Klien</th><th class="p-2.5">Produk Terjual</th><th class="p-2.5">Qty</th><th class="p-2.5">Omset</th><th class="p-2.5">Nilai Closing</th><th class="p-2.5">Refund</th><th class="p-2.5">Komisi</th><th class="p-2.5 font-bold text-green-700">Total Penghasilan</th></tr></thead>
+            <tbody id="closingTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow-sm">
+        <h3 class="font-bold text-lg mb-4">⚙️ Input Omset, Target Penghasilan &amp; Progres SPH / Invoice</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div><label class="block text-xs font-medium mb-1">Target Penghasilan Bulan Ini (Rp)</label><input type="number" id="inputTargetPenghasilan" class="w-full border rounded-lg p-2 text-sm" placeholder="5000000"></div>
+          <div><label class="block text-xs font-medium mb-1">Total Omset Bulan Ini (Rp)</label><input type="number" id="inputOmsetBulan" class="w-full border rounded-lg p-2 text-sm" placeholder="0"></div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Progres Status SPH / Invoice</label>
+            <select id="inputSphInvoiceStatus" class="w-full border rounded-lg p-2 text-sm bg-gray-50">
+              <option value="Draft SPH">Draft SPH</option><option value="SPH Terkirim">SPH Terkirim</option><option value="Invoice Terbit / Menunggu Bayar">Invoice Terbit / Menunggu Bayar</option><option value="Invoice Lunas (Paid)">Invoice Lunas (Paid)</option>
+            </select>
+          </div>
+          <div><label class="block text-xs font-medium mb-1">Jumlah SPH / Jumlah INV</label><div class="grid grid-cols-2 gap-2"><input type="number" id="inputSph" class="w-full border rounded-lg p-2 text-sm" placeholder="Jml SPH"><input type="number" id="inputInv" class="w-full border rounded-lg p-2 text-sm" placeholder="Jml INV"></div></div>
+          <div><label class="block text-xs font-medium mb-1">Nilai Progres SPH / Invoice (Rp)</label><input type="number" id="inputNilaiSphInv" class="w-full border rounded-lg p-2 text-sm" placeholder="0"></div>
+          <div><label class="block text-xs font-medium mb-1">Komisi / Refund Bulan Ini (Rp)</label><div class="grid grid-cols-2 gap-2"><input type="number" id="inputKomisi" class="w-full border rounded-lg p-2 text-sm" placeholder="Komisi"><input type="number" id="inputRefund" class="w-full border rounded-lg p-2 text-sm" placeholder="Refund"></div></div>
+        </div>
+        <button type="button" id="saveManagerBtn" class="mt-4 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-5 py-2 rounded-lg cursor-pointer">Simpan Omset, Target &amp; Progres SPH/Invoice</button>
+      </div>
+    </div>
+
+    <!-- INPUT CRO -->
+    <div id="memberInputSection" class="hidden bg-white p-6 rounded-xl shadow-sm">
+      <h3 class="font-bold text-lg mb-4">📝 Input Jumlah Postingan Harian (CRO)</h3>
+      <div class="grid grid-cols-2 md:grid-cols-7 gap-3">
+        <div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" id="postDate" class="w-full border rounded-lg p-2 text-sm"></div>
+        <div><label class="block text-xs font-medium mb-1">Facebook</label><input type="number" id="postFb" min="0" value="0" class="w-full border rounded-lg p-2 text-sm"></div>
+        <div><label class="block text-xs font-medium mb-1">LinkedIn</label><input type="number" id="postLi" min="0" value="0" class="w-full border rounded-lg p-2 text-sm"></div>
+        <div><label class="block text-xs font-medium mb-1">WhatsApp</label><input type="number" id="postWa" min="0" value="0" class="w-full border rounded-lg p-2 text-sm"></div>
+        <div><label class="block text-xs font-medium mb-1">TikTok</label><input type="number" id="postTt" min="0" value="0" class="w-full border rounded-lg p-2 text-sm"></div>
+        <div><label class="block text-xs font-medium mb-1">Instagram</label><input type="number" id="postIg" min="0" value="0" class="w-full border rounded-lg p-2 text-sm"></div>
+        <div><label class="block text-xs font-bold text-blue-600 mb-1">Total Respon</label><input type="number" id="postRespon" min="0" value="0" class="w-full border-2 border-blue-300 rounded-lg p-2 text-sm"></div>
+      </div>
+      <button type="button" id="savePostBtn" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2 rounded-lg cursor-pointer">Kirim Postingan Hari Ini</button>
+    </div>
+
+    <!-- GRAFIK -->
+    <div class="bg-white p-6 rounded-xl shadow-sm">
+      <h3 class="font-bold text-lg mb-1">📊 Grafik Postingan &amp; Respon Harian</h3>
+      <p class="text-xs text-gray-500 mb-4">Total postingan semua kanal vs jumlah respon masuk pada bulan aktif</p>
+      <div class="h-80"><canvas id="performanceChart"></canvas></div>
+    </div>
+
+    <!-- TABEL HARIAN -->
+    <div class="bg-white p-6 rounded-xl shadow-sm overflow-x-auto">
+      <h3 class="font-bold text-md mb-3">Rincian Postingan Harian</h3>
+      <table class="w-full text-sm text-left border-collapse">
+        <thead><tr class="bg-gray-50 border-b text-gray-600"><th class="p-3">Tanggal</th><th class="p-3">FB</th><th class="p-3">LinkedIn</th><th class="p-3">WA</th><th class="p-3">TikTok</th><th class="p-3">IG</th><th class="p-3 font-bold">Total Post</th><th class="p-3 font-bold text-blue-600">Respon</th></tr></thead>
+        <tbody id="historyTableBody" class="divide-y"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, sendPasswordResetEmail, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAyRUtlpZee_e7QXVCmONdIMZT5U6Asd_8",
+  authDomain: "tracker-tim-marketing.firebaseapp.com",
+  projectId: "tracker-tim-marketing",
+  storageBucket: "tracker-tim-marketing.firebasestorage.app",
+  messagingSenderId: "1055292330454",
+  appId: "1:1055292330454:web:c89bd3ad8206a649f0d477",
+  measurementId: "G-RFJRW02RBX"
+};
+
+/* CATATAN: 282 produk bawaan sudah tersimpan di Firestore (koleksi "products"),
+   jadi daftar bawaan di file ini dikosongkan agar file lebih ringan.
+   Aplikasi tetap membaca katalog langsung dari Firestore. */
+const SEED_PRODUCTS = [];
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const ADMIN_EMAIL = "fajriyah056@gmail.com";
+const DEFAULT_TEAMS = [{ id: "tim_cro_utama", name: "Tim CRO Utama", leaderEmail: "fajriyah056@gmail.com", status: "active" }];
+const DEFAULT_USERS = [
+  { email: "fajriyah056@gmail.com", name: "Nurul Fajriyah", role: "ADMIN", teamId: "tim_cro_utama", status: "active" },
+  { email: "marshilvarusfitridewi07@gmail.com", name: "Marshilfa Rusfitri Dewi", role: "CRO", teamId: "tim_cro_utama", status: "active" },
+  { email: "dimastarataufiq@gmail.com", name: "Taufiq Dimastara", role: "CRO", teamId: "tim_cro_utama", status: "active" },
+  { email: "putriauliasertifikasi@gmail.com", name: "Putri Aulia Zulfa", role: "CRO", teamId: "tim_cro_utama", status: "active" }
+];
+
+let activeProfile = null;
+let allTeams = [...DEFAULT_TEAMS];
+let allUsers = [...DEFAULT_USERS];
+let catalogProducts = [...SEED_PRODUCTS];
+let chartInstance = null;
+
+const $ = (id) => document.getElementById(id);
+const num = (id) => Number($(id).value || 0);
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function formatRupiah(n) { return "Rp " + Number(n || 0).toLocaleString("id-ID"); }
+function sanitizeKey(s) { return String(s || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "_"); }
+function getCurrentYearMonth() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+function formatMonthLabel(ym) {
+  if (!ym) return "";
+  const [y, m] = ym.split("-");
+  return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+}
+
+/* ===== MEMBUAT AKUN LOGIN OTOMATIS (pakai app kedua agar sesi admin tidak terganti) ===== */
+async function createAuthAccount(email, password) {
+  const secondary = getApps().find(a => a.name === "secondary") || initializeApp(firebaseConfig, "secondary");
+  const secondaryAuth = getAuth(secondary);
+  try {
+    await createUserWithEmailAndPassword(secondaryAuth, email, password);
+    return { created: true };
+  } catch (err) {
+    if (err.code === "auth/email-already-in-use") return { created: false };
+    throw err;
+  } finally {
+    await signOut(secondaryAuth);
+  }
+}
+
+/* ===== FIRESTORE INIT ===== */
+async function ensureTeamsInFirestore(force = false) {
+  const snap = await getDocs(collection(db, "teams"));
+  if (!force && !snap.empty) return;
+  for (const t of DEFAULT_TEAMS) await setDoc(doc(db, "teams", t.id), t, { merge: true });
+}
+async function ensureUsersInFirestore(force = false) {
+  const snap = await getDocs(collection(db, "users"));
+  if (!force && !snap.empty) return;
+  for (const u of DEFAULT_USERS) await setDoc(doc(db, "users", encodeURIComponent(u.email)), u, { merge: true });
+}
+async function syncSeedProductsToFirestore(forceAll = false) {
+  if (SEED_PRODUCTS.length === 0) return;
+  const snap = await getDocs(collection(db, "products"));
+  if (!forceAll && !snap.empty) return;
+  for (let i = 0; i < SEED_PRODUCTS.length; i += 400) {
+    const batch = writeBatch(db);
+    SEED_PRODUCTS.slice(i, i + 400).forEach((p, idx) => {
+      batch.set(doc(db, "products", p.id), { ...p, sortOrder: i + idx + 1 }, { merge: true });
+    });
+    await batch.commit();
+  }
+}
+async function initAllFirestoreCollections(force = false) {
+  await ensureTeamsInFirestore(force);
+  await ensureUsersInFirestore(force);
+  await syncSeedProductsToFirestore(force);
+}
+initAllFirestoreCollections(false).catch(() => {});
+
+async function loadProductsFromFirestore() {
+  const snap = await getDocs(collection(db, "products"));
+  if (snap.empty) { catalogProducts = [...SEED_PRODUCTS]; return; }
+  const list = [];
+  snap.forEach(d => {
+    const p = d.data();
+    list.push({ id: p.id || d.id, name: p.name || "", omset: Number(p.omset || 0), commission: Number(p.commission || 0), sortOrder: Number(p.sortOrder || 999999) });
+  });
+  list.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+  catalogProducts = list;
+}
+
+/* ===== PRODUK & KALKULASI CLOSING ===== */
+function populateProductSelect(filterText = "") {
+  const sel = $("productSelect");
+  const q = filterText.trim().toLowerCase();
+  const filtered = q ? catalogProducts.filter(p => p.name.toLowerCase().includes(q)) : catalogProducts;
+  sel.innerHTML = "";
+  filtered.forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    opt.textContent = `${p.name} — Omset: ${formatRupiah(p.omset)} | Komisi: ${formatRupiah(p.commission)}`;
+    sel.appendChild(opt);
+  });
+  if (filtered.length > 0) applySelectedProductDefaults();
+}
+function getSelectedProduct() {
+  const id = $("productSelect").value;
+  return catalogProducts.find(p => p.id === id) || catalogProducts[0] || { id: "custom", name: "Produk", omset: 0, commission: 0 };
+}
+function applySelectedProductDefaults() {
+  const prod = getSelectedProduct();
+  const qty = Math.max(1, num("closingQty") || 1);
+  const baseOmset = Number(prod.omset || 0) * qty;
+  $("autoOmset").value = baseOmset;
+  $("closingValue").value = baseOmset;
+  $("autoCommission").value = Number(prod.commission || 0) * qty;
+  recalculateClosingMath();
+}
+function recalculateClosingMath() {
+  const refund = Math.max(0, num("closingValue") - num("autoOmset"));
+  $("autoRefund").value = refund;
+  $("previewTotalPayout").textContent = formatRupiah(refund + num("autoCommission"));
+}
+
+const todayStr = new Date().toISOString().slice(0, 10);
+$("postDate").value = todayStr;
+$("closingDate").value = todayStr;
+$("monthPicker").value = getCurrentYearMonth();
+populateProductSelect("");
+
+$("productFilterText").addEventListener("input", (e) => populateProductSelect(e.target.value));
+$("productSelect").addEventListener("change", applySelectedProductDefaults);
+$("closingQty").addEventListener("input", applySelectedProductDefaults);
+$("autoOmset").addEventListener("input", recalculateClosingMath);
+$("closingValue").addEventListener("input", recalculateClosingMath);
+$("autoCommission").addEventListener("input", recalculateClosingMath);
+$("autoRefund").addEventListener("input", () => {
+  $("previewTotalPayout").textContent = formatRupiah(num("autoRefund") + num("autoCommission"));
+});
+
+/* ===== LOGIN / LOGOUT ===== */
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("loginEmail").value.trim().toLowerCase();
+  const password = $("loginPassword").value;
+  const errEl = $("loginError");
+  const btn = $("loginBtn");
+  errEl.classList.add("hidden");
+  btn.disabled = true;
+  btn.innerText = "Memproses...";
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (err) {
+    errEl.innerText = "Login gagal: email atau password salah, atau akun belum dibuat oleh admin.";
+    errEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Masuk Dashboard";
+  }
+});
+$("changePwBtn").addEventListener("click", async () => {
+  const user = auth.currentUser;
+  if (!user) return;
+  const oldPw = prompt("Masukkan password Anda yang sekarang:");
+  if (!oldPw) return;
+  const newPw = prompt("Masukkan password baru (minimal 6 karakter):");
+  if (!newPw) return;
+  if (newPw.length < 6) return alert("Password baru minimal 6 karakter!");
+  try {
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, oldPw));
+    await updatePassword(user, newPw);
+    alert("Password berhasil diganti.");
+  } catch (err) {
+    alert(err.code === "auth/invalid-credential" || err.code === "auth/wrong-password"
+      ? "Password lama salah."
+      : "Gagal mengganti password: " + (err.code || err.message));
+  }
+});
+$("logoutBtn").addEventListener("click", () => signOut(auth));
+
+$("viewTeamSelect").addEventListener("change", () => { refreshMemberDropdown(); loadAndRender(); });
+$("viewMemberSelect").addEventListener("change", loadAndRender);
+$("monthPicker").addEventListener("change", loadAndRender);
+$("saveManagerBtn").addEventListener("click", saveManagerData);
+$("addClosingBtn").addEventListener("click", addClosingEntry);
+$("savePostBtn").addEventListener("click", saveDailyPost);
+$("createTeamBtn").addEventListener("click", adminCreateOrUpdateTeam);
+$("cancelEditTeamBtn").addEventListener("click", resetTeamForm);
+$("saveUserBtn").addEventListener("click", adminSaveOrUpdateUser);
+$("leaderAddCroBtn").addEventListener("click", leaderAddCro);
+$("cancelEditUserBtn").addEventListener("click", resetUserForm);
+$("addProductBtn").addEventListener("click", adminAddProduct);
+$("adminProdSearch").addEventListener("input", renderAdminProductsTable);
+
+$("initAllCollectionsBtn").addEventListener("click", async () => {
+  try {
+    await initAllFirestoreCollections(true);
+    await loadOrgData();
+    renderAdminTablesAndSelects();
+    renderAdminProductsTable();
+    setupTeamAndMemberSelectors();
+    alert("Koleksi 'teams' dan 'users' berhasil disinkronkan ke Firestore!");
+  } catch (err) {
+    alert("Gagal: " + (err.message || err.code));
+  }
+});
+
+async function loadOrgData() {
+  const teamsSnap = await getDocs(collection(db, "teams"));
+  if (!teamsSnap.empty) {
+    allTeams = [];
+    teamsSnap.forEach(d => {
+      const t = d.data();
+      if ((t.status || "active") === "active") allTeams.push({ ...t, id: t.id || d.id });
+    });
+  }
+  const usersSnap = await getDocs(collection(db, "users"));
+  if (!usersSnap.empty) {
+    allUsers = [];
+    usersSnap.forEach(d => {
+      const u = d.data();
+      allUsers.push({ ...u, email: (u.email || decodeURIComponent(d.id)).toLowerCase() });
+    });
+  }
+  await loadProductsFromFirestore();
+  populateProductSelect($("productFilterText").value);
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    activeProfile = null;
+    $("loginSection").classList.remove("hidden");
+    $("dashboardSection").classList.add("hidden");
+    return;
+  }
+  $("monthPicker").value = getCurrentYearMonth();
+  const emailKey = (user.email || "").toLowerCase();
+
+  try {
+    await initAllFirestoreCollections(false);
+    await loadOrgData();
+  } catch (e) { /* lanjut dengan data bawaan */ }
+
+  const found = allUsers.find(u => u.email === emailKey);
+  if (found) {
+    activeProfile = { email: found.email, name: found.name || found.email, role: String(found.role || "CRO").toUpperCase(), teamId: found.teamId || "tim_cro_utama", status: found.status || "active" };
+  } else if (emailKey === ADMIN_EMAIL) {
+    activeProfile = { email: emailKey, name: "Nurul Fajriyah", role: "ADMIN", teamId: "tim_cro_utama", status: "active" };
+  } else {
+    activeProfile = null;
+    alert("Akun Anda tidak terdaftar atau sudah dihapus oleh admin.");
+    await signOut(auth);
+    return;
+  }
+  if (activeProfile.status !== "active" && emailKey !== ADMIN_EMAIL) {
+    activeProfile = null;
+    alert("Akun Anda sedang dinonaktifkan oleh admin.");
+    await signOut(auth);
+    return;
+  }
+
+  $("loginSection").classList.add("hidden");
+  $("dashboardSection").classList.remove("hidden");
+
+  const isAdmin = activeProfile.role === "ADMIN";
+  const isML = activeProfile.role === "MANAGER" || activeProfile.role === "LEADER";
+  const isCro = activeProfile.role === "CRO";
+
+  $("roleBadge").innerText = `Login sebagai: ${activeProfile.name} (${activeProfile.role})`;
+  $("adminSection").classList.toggle("hidden", !isAdmin);
+  $("staffFilterBar").classList.toggle("hidden", !(isAdmin || isML));
+  $("managerFinancialSection").classList.toggle("hidden", !(isAdmin || isML));
+  $("memberInputSection").classList.toggle("hidden", !isCro);
+  $("leaderCroSection").classList.toggle("hidden", !isML);
+
+  if (isAdmin) { renderAdminTablesAndSelects(); renderAdminProductsTable(); }
+  if (isAdmin || isML) setupTeamAndMemberSelectors();
+  if (isML) updateLeaderCroTeamLabel();
+
+  await loadAndRender();
+});
+
+/* ===== TIM & ANGGOTA ===== */
+function getAllowedTeamsForCurrentUser() {
+  if (!activeProfile) return [];
+  if (activeProfile.role === "ADMIN") return allTeams;
+  const byLeader = allTeams.filter(t => String(t.leaderEmail || "").toLowerCase() === activeProfile.email);
+  if (byLeader.length > 0) return byLeader;
+  const own = allTeams.filter(t => t.id === activeProfile.teamId);
+  return own.length > 0 ? own : [{ id: activeProfile.teamId || "tim_cro_utama", name: activeProfile.teamId || "Tim Saya" }];
+}
+function setupTeamAndMemberSelectors() {
+  const teamSel = $("viewTeamSelect");
+  teamSel.innerHTML = "";
+  getAllowedTeamsForCurrentUser().forEach(t => {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = `${t.name} (${t.id})`;
+    teamSel.appendChild(opt);
+  });
+  refreshMemberDropdown();
+}
+function refreshMemberDropdown() {
+  const teamId = $("viewTeamSelect").value;
+  const memberSel = $("viewMemberSelect");
+  const members = allUsers.filter(u => (u.status || "active") === "active" && u.teamId === teamId && String(u.role || "").toUpperCase() === "CRO");
+  memberSel.innerHTML = "";
+  if (members.length === 0) {
+    const opt = document.createElement("option");
+    opt.value = sanitizeKey(teamId || "tim_kosong");
+    opt.textContent = "Belum ada anggota CRO di tim ini";
+    memberSel.appendChild(opt);
+  } else {
+    members.forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = sanitizeKey(m.email);
+      opt.textContent = `${m.name} (${m.email})`;
+      memberSel.appendChild(opt);
+    });
+  }
+}
+
+function resetTeamForm() {
+  $("newTeamId").value = "";
+  $("newTeamId").disabled = false;
+  $("newTeamName").value = "";
+  $("newTeamLeaderEmail").value = "";
+  $("createTeamBtn").innerText = "Simpan Grup / Tim";
+  $("cancelEditTeamBtn").classList.add("hidden");
+}
+function resetUserForm() {
+  $("newUserName").value = "";
+  $("newUserEmail").value = "";
+  $("newUserEmail").disabled = false;
+  $("newUserPassword").value = "";
+  $("newUserPasswordWrap").classList.remove("hidden");
+  $("newUserRole").value = "CRO";
+  $("saveUserBtn").innerText = "Simpan Akun";
+  $("cancelEditUserBtn").classList.add("hidden");
+}
+
+function renderAdminTablesAndSelects() {
+  const teamSelect = $("newUserTeam");
+  teamSelect.innerHTML = "";
+  allTeams.forEach(t => {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = `${t.name} (${t.id})`;
+    teamSelect.appendChild(opt);
+  });
+
+  const tBody = $("adminTeamsTableBody");
+  tBody.innerHTML = allTeams.map(t => `
+    <tr class="hover:bg-gray-50">
+      <td class="p-2.5 font-mono text-xs">${esc(t.id)}</td>
+      <td class="p-2.5 font-medium">${esc(t.name)}</td>
+      <td class="p-2.5">${esc(t.leaderEmail || "-")}</td>
+      <td class="p-2.5"><button type="button" data-team-id="${esc(t.id)}" class="editTeamBtn text-xs px-2.5 py-1 rounded border text-blue-600 border-blue-200 hover:bg-blue-50 cursor-pointer">Edit Tim</button></td>
+    </tr>`).join("");
+
+  document.querySelectorAll(".editTeamBtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const team = allTeams.find(x => x.id === btn.getAttribute("data-team-id"));
+      if (!team) return;
+      $("newTeamId").value = team.id;
+      $("newTeamId").disabled = true;
+      $("newTeamName").value = team.name || "";
+      $("newTeamLeaderEmail").value = team.leaderEmail || "";
+      $("createTeamBtn").innerText = "Update Grup / Tim";
+      $("cancelEditTeamBtn").classList.remove("hidden");
+    });
+  });
+
+  const tbody = $("adminUsersTableBody");
+  tbody.innerHTML = allUsers.map(u => {
+    const isActive = (u.status || "active") === "active";
+    return `
+    <tr class="hover:bg-gray-50">
+      <td class="p-2.5 font-medium">${esc(u.name || "-")}</td>
+      <td class="p-2.5">${esc(u.email)}</td>
+      <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-gray-100 text-xs font-semibold">${esc(u.role)}</span></td>
+      <td class="p-2.5">${esc(u.teamId || "-")}</td>
+      <td class="p-2.5">${isActive ? '<span class="text-green-600 font-semibold">Active</span>' : '<span class="text-red-500 font-semibold">Inactive</span>'}</td>
+      <td class="p-2.5 flex flex-wrap gap-1.5">
+        <button type="button" data-email="${esc(u.email)}" class="editUserBtn text-xs px-2.5 py-1 rounded border text-blue-600 border-blue-200 hover:bg-blue-50 cursor-pointer">Edit</button>
+        <button type="button" data-email="${esc(u.email)}" class="resetPwBtn text-xs px-2.5 py-1 rounded border text-amber-700 border-amber-200 hover:bg-amber-50 cursor-pointer">Reset Password</button>
+        <button type="button" data-email="${esc(u.email)}" data-next="${isActive ? "inactive" : "active"}" class="toggleUserBtn text-xs px-2.5 py-1 rounded border cursor-pointer ${isActive ? "text-red-600 border-red-200 hover:bg-red-50" : "text-green-600 border-green-200 hover:bg-green-50"}">${isActive ? "Nonaktifkan" : "Aktifkan"}</button>
+        <button type="button" data-email="${esc(u.email)}" class="deleteUserBtn text-xs px-2.5 py-1 rounded border text-white bg-red-600 border-red-600 hover:bg-red-700 cursor-pointer">Hapus</button>
+      </td>
+    </tr>`;
+  }).join("");
+
+  document.querySelectorAll(".editUserBtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const u = allUsers.find(x => x.email === btn.getAttribute("data-email"));
+      if (!u) return;
+      $("newUserName").value = u.name || "";
+      $("newUserEmail").value = u.email;
+      $("newUserEmail").disabled = true;
+      $("newUserPasswordWrap").classList.add("hidden");
+      $("newUserRole").value = String(u.role || "CRO").toUpperCase();
+      if (u.teamId) $("newUserTeam").value = u.teamId;
+      $("saveUserBtn").innerText = "Update Akun";
+      $("cancelEditUserBtn").classList.remove("hidden");
+    });
+  });
+
+  document.querySelectorAll(".resetPwBtn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const email = btn.getAttribute("data-email");
+      if (!confirm(`Kirim link reset password ke ${email}?`)) return;
+      try {
+        await sendPasswordResetEmail(auth, email);
+        alert("Link reset password terkirim ke " + email);
+      } catch (err) {
+        alert("Gagal mengirim: " + (err.code || err.message));
+      }
+    });
+  });
+
+  document.querySelectorAll(".deleteUserBtn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const email = btn.getAttribute("data-email");
+      if (email === ADMIN_EMAIL || email === activeProfile.email) return alert("Akun admin utama / akun yang sedang dipakai tidak boleh dihapus!");
+      if (!confirm(`Hapus akun ${email}? Orang ini tidak akan bisa masuk lagi ke dashboard.`)) return;
+      try {
+        await deleteDoc(doc(db, "users", encodeURIComponent(email)));
+        await loadOrgData();
+        renderAdminTablesAndSelects();
+        setupTeamAndMemberSelectors();
+        await loadAndRender();
+        alert(`Akun ${email} berhasil dihapus.`);
+      } catch (err) {
+        alert("Gagal menghapus akun: " + (err.code || err.message));
+      }
+    });
+  });
+
+  document.querySelectorAll(".toggleUserBtn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      await setDoc(doc(db, "users", encodeURIComponent(btn.getAttribute("data-email"))), { status: btn.getAttribute("data-next") }, { merge: true });
+      await loadOrgData();
+      renderAdminTablesAndSelects();
+      setupTeamAndMemberSelectors();
+      await loadAndRender();
+    });
+  });
+}
+
+async function adminCreateOrUpdateTeam() {
+  if (!activeProfile || activeProfile.role !== "ADMIN") return;
+  const name = $("newTeamName").value.trim();
+  const leaderEmail = $("newTeamLeaderEmail").value.trim().toLowerCase();
+  const teamId = sanitizeKey($("newTeamId").value.trim());
+  if (!teamId || !name) return alert("Isi ID Tim dan Nama Grup/Tim terlebih dahulu!");
+  await setDoc(doc(db, "teams", teamId), { id: teamId, name, leaderEmail, status: "active" }, { merge: true });
+  resetTeamForm();
+  await loadOrgData();
+  renderAdminTablesAndSelects();
+  setupTeamAndMemberSelectors();
+  alert(`Grup / Tim "${name}" berhasil disimpan!`);
+}
+
+/* ===== SIMPAN AKUN (sekaligus buat login) ===== */
+async function adminSaveOrUpdateUser() {
+  if (!activeProfile || activeProfile.role !== "ADMIN") return;
+  const name = $("newUserName").value.trim();
+  const email = $("newUserEmail").value.trim().toLowerCase();
+  const role = $("newUserRole").value;
+  const teamId = $("newUserTeam").value || "tim_cro_utama";
+  const password = $("newUserPassword").value;
+  const isEditing = $("newUserEmail").disabled;
+
+  if (!name || !email) return alert("Isi Nama dan Email akun terlebih dahulu!");
+
+  let authInfo = "";
+  if (!isEditing) {
+    if (password.length < 6) return alert("Password awal minimal 6 karakter!");
+    try {
+      const r = await createAuthAccount(email, password);
+      authInfo = r.created
+        ? "Akun login berhasil dibuat, bisa langsung masuk."
+        : "Email ini sudah punya akun login sebelumnya (password tidak diubah).";
+    } catch (err) {
+      return alert("Gagal membuat akun login: " + (err.code || err.message));
+    }
+  }
+
+  await setDoc(doc(db, "users", encodeURIComponent(email)), { name, email, role, teamId, status: "active" }, { merge: true });
+
+  resetUserForm();
+  await loadOrgData();
+  renderAdminTablesAndSelects();
+  setupTeamAndMemberSelectors();
+  alert(`Akun ${name} (${role}) tersimpan. ${authInfo}`);
+}
+
+/* ===== LEADER / MANAGER: TAMBAH CRO KE TIM SENDIRI ===== */
+function updateLeaderCroTeamLabel() {
+  const teamId = $("viewTeamSelect").value;
+  const team = allTeams.find(t => t.id === teamId);
+  $("leaderCroTeamLabel").innerText = team ? `${team.name} (${team.id})` : (teamId || "-");
+}
+$("viewTeamSelect").addEventListener("change", updateLeaderCroTeamLabel);
+
+async function leaderAddCro() {
+  if (!activeProfile || !["MANAGER", "LEADER"].includes(activeProfile.role)) return;
+  const name = $("leaderCroName").value.trim();
+  const email = $("leaderCroEmail").value.trim().toLowerCase();
+  const password = $("leaderCroPassword").value;
+  const teamId = $("viewTeamSelect").value || activeProfile.teamId;
+
+  // pastikan tim termasuk tim milik leader ini
+  if (!getAllowedTeamsForCurrentUser().some(t => t.id === teamId)) return alert("Tim tidak valid untuk akun Anda.");
+  if (!name || !email) return alert("Isi Nama dan Email CRO terlebih dahulu!");
+  if (password.length < 6) return alert("Password awal minimal 6 karakter!");
+
+  // jangan menimpa akun yang sudah ada dengan role lain / tim lain
+  const existing = allUsers.find(u => u.email === email);
+  if (existing) return alert("Email ini sudah terdaftar di sistem. Hubungi admin bila perlu dipindahkan.");
+
+  let authInfo = "";
+  try {
+    const r = await createAuthAccount(email, password);
+    authInfo = r.created
+      ? "Akun login berhasil dibuat, bisa langsung masuk."
+      : "Email ini sudah punya akun login sebelumnya (password tidak diubah).";
+  } catch (err) {
+    return alert("Gagal membuat akun login: " + (err.code || err.message));
+  }
+
+  try {
+    // role dipaksa CRO, tim dipaksa tim leader
+    await setDoc(doc(db, "users", encodeURIComponent(email)), { name, email, role: "CRO", teamId, status: "active" });
+  } catch (err) {
+    return alert("Gagal menyimpan data CRO: " + (err.code || err.message));
+  }
+
+  $("leaderCroName").value = "";
+  $("leaderCroEmail").value = "";
+  $("leaderCroPassword").value = "";
+  await loadOrgData();
+  setupTeamAndMemberSelectors();
+  $("viewTeamSelect").value = teamId;
+  refreshMemberDropdown();
+  updateLeaderCroTeamLabel();
+  await loadAndRender();
+  alert(`CRO ${name} berhasil ditambahkan ke tim. ${authInfo}`);
+}
+
+/* ===== KATALOG PRODUK (ADMIN) ===== */
+function renderAdminProductsTable() {
+  const q = ($("adminProdSearch").value || "").trim().toLowerCase();
+  const filtered = q ? catalogProducts.filter(p => p.name.toLowerCase().includes(q)) : catalogProducts;
+  $("adminProdCountLabel").innerText = `Menampilkan ${filtered.length} dari ${catalogProducts.length} produk di Firestore`;
+
+  $("adminProductsTableBody").innerHTML = filtered.map(p => `
+    <tr class="hover:bg-gray-50" data-prod-id="${esc(p.id)}">
+      <td class="p-2"><input type="text" class="prod-name-input w-full border rounded px-2 py-1 text-sm" value="${esc(p.name)}"></td>
+      <td class="p-2"><input type="number" min="0" class="prod-omset-input w-full border rounded px-2 py-1 text-sm" value="${Number(p.omset || 0)}"></td>
+      <td class="p-2"><input type="number" min="0" class="prod-comm-input w-full border rounded px-2 py-1 text-sm" value="${Number(p.commission || 0)}"></td>
+      <td class="p-2 flex gap-1.5">
+        <button type="button" data-id="${esc(p.id)}" class="saveProdRowBtn bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-2.5 py-1 rounded cursor-pointer">Simpan</button>
+        <button type="button" data-id="${esc(p.id)}" class="delProdRowBtn bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs px-2 py-1 rounded cursor-pointer">Hapus</button>
+      </td>
+    </tr>`).join("");
+
+  document.querySelectorAll(".saveProdRowBtn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const pid = btn.getAttribute("data-id");
+      const row = btn.closest("tr");
+      const newName = row.querySelector(".prod-name-input").value.trim();
+      if (!newName) return alert("Nama produk tidak boleh kosong!");
+      await setDoc(doc(db, "products", pid), {
+        id: pid,
+        name: newName,
+        omset: Number(row.querySelector(".prod-omset-input").value || 0),
+        commission: Number(row.querySelector(".prod-comm-input").value || 0)
+      }, { merge: true });
+      await loadProductsFromFirestore();
+      populateProductSelect($("productFilterText").value);
+      renderAdminProductsTable();
+      alert(`Produk "${newName}" berhasil diupdate!`);
+    });
+  });
+
+  document.querySelectorAll(".delProdRowBtn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      if (!confirm("Hapus produk ini dari katalog Firestore?")) return;
+      await deleteDoc(doc(db, "products", btn.getAttribute("data-id")));
+      await loadProductsFromFirestore();
+      populateProductSelect($("productFilterText").value);
+      renderAdminProductsTable();
+    });
+  });
+}
+
+async function adminAddProduct() {
+  if (!activeProfile || activeProfile.role !== "ADMIN") return;
+  const name = $("newProdName").value.trim();
+  if (!name) return alert("Isi nama produk terlebih dahulu!");
+  const newId = "prod_" + Date.now();
+  await setDoc(doc(db, "products", newId), {
+    id: newId, name, omset: num("newProdOmset"), commission: num("newProdCommission"), sortOrder: catalogProducts.length + 1
+  });
+  $("newProdName").value = "";
+  $("newProdOmset").value = "0";
+  $("newProdCommission").value = "0";
+  await loadProductsFromFirestore();
+  populateProductSelect($("productFilterText").value);
+  renderAdminProductsTable();
+  alert(`Produk "${name}" berhasil ditambahkan!`);
+}
+
+/* ===== DATA BULANAN & HARIAN ===== */
+function getTargetMemberKey() {
+  if (!activeProfile) return "marshilfa";
+  if (["ADMIN", "MANAGER", "LEADER"].includes(activeProfile.role)) return $("viewMemberSelect").value;
+  return sanitizeKey(activeProfile.email);
+}
+function getSelectedMonthKey() { return $("monthPicker").value || getCurrentYearMonth(); }
+
+async function loadAndRender() {
+  const memberKey = getTargetMemberKey();
+  const monthKey = getSelectedMonthKey();
+  $("activeMonthLabel").innerHTML = `Periode Aktif: <strong>${formatMonthLabel(monthKey)}</strong>`;
+
+  if (activeProfile && ["ADMIN", "MANAGER", "LEADER"].includes(activeProfile.role)) {
+    const monthSnap = await getDoc(doc(db, "members", memberKey, "monthlyStats", monthKey));
+    const fin = monthSnap.exists() ? monthSnap.data() : { targetPenghasilan: 0, omsetBulan: 0, komisi: 0, refund: 0, sph: 0, inv: 0, sphInvoiceStatus: "Draft SPH", nilaiSphInv: 0 };
+    const komisi = Number(fin.komisi || 0);
+    const refund = Number(fin.refund || 0);
+
+    $("statTargetPenghasilan").innerText = formatRupiah(fin.targetPenghasilan);
+    $("statTotalPenghasilan").innerText = formatRupiah(refund + komisi);
+    $("statDetailKomisiRefund").innerText = `Refund: ${formatRupiah(refund)} + Komisi: ${formatRupiah(komisi)}`;
+    $("statOmsetBulan").innerText = formatRupiah(fin.omsetBulan);
+    $("statSphInv").innerText = `${fin.sph || 0} SPH / ${fin.inv || 0} INV`;
+    $("statSphInvDetail").innerText = `Status: ${fin.sphInvoiceStatus || "-"} | Nilai: ${formatRupiah(fin.nilaiSphInv)}`;
+
+    $("inputTargetPenghasilan").value = fin.targetPenghasilan || 0;
+    $("inputOmsetBulan").value = fin.omsetBulan || 0;
+    $("inputSphInvoiceStatus").value = fin.sphInvoiceStatus || "Draft SPH";
+    $("inputSph").value = fin.sph || 0;
+    $("inputInv").value = fin.inv || 0;
+    $("inputNilaiSphInv").value = fin.nilaiSphInv || 0;
+    $("inputKomisi").value = komisi;
+    $("inputRefund").value = refund;
+
+    const closingsSnap = await getDocs(collection(db, "members", memberKey, "monthlyStats", monthKey, "closings"));
+    const closings = [];
+    closingsSnap.forEach(d => closings.push(d.data()));
+    closings.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    $("closingTableBody").innerHTML = closings.length === 0
+      ? `<tr><td colspan="9" class="p-3 text-center text-gray-400">Belum ada closingan tercatat di bulan ini.</td></tr>`
+      : closings.map(item => {
+          const r = Number(item.refund || 0), k = Number(item.commission || 0);
+          return `
+          <tr class="hover:bg-gray-50">
+            <td class="p-2.5">${esc(item.date)}</td>
+            <td class="p-2.5">${item.clientType === "baru" ? "Klien Baru" : "Klien Lama"}</td>
+            <td class="p-2.5 font-medium">${esc(item.product)}</td>
+            <td class="p-2.5">${esc(item.qty)}</td>
+            <td class="p-2.5">${formatRupiah(item.omset)}</td>
+            <td class="p-2.5">${formatRupiah(item.closingValue)}</td>
+            <td class="p-2.5 text-amber-700">${formatRupiah(r)}</td>
+            <td class="p-2.5 text-blue-700">${formatRupiah(k)}</td>
+            <td class="p-2.5 font-bold text-green-700">${formatRupiah(r + k)}</td>
+          </tr>`;
+        }).join("");
+  }
+
+  const logsSnap = await getDocs(collection(db, "members", memberKey, "dailyLogs"));
+  const logs = [];
+  logsSnap.forEach(d => { const item = d.data(); if ((item.date || "").startsWith(monthKey)) logs.push(item); });
+  logs.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  const labels = [], totalPostsData = [], responData = [];
+  $("historyTableBody").innerHTML = logs.map(log => {
+    const total = Number(log.fb || 0) + Number(log.li || 0) + Number(log.wa || 0) + Number(log.tt || 0) + Number(log.ig || 0);
+    labels.push(log.date);
+    totalPostsData.push(total);
+    responData.push(Number(log.respon || 0));
+    return `
+    <tr class="hover:bg-gray-50">
+      <td class="p-3 font-medium">${esc(log.date)}</td>
+      <td class="p-3">${log.fb || 0}</td><td class="p-3">${log.li || 0}</td><td class="p-3">${log.wa || 0}</td><td class="p-3">${log.tt || 0}</td><td class="p-3">${log.ig || 0}</td>
+      <td class="p-3 font-bold">${total}</td>
+      <td class="p-3 font-bold text-blue-600">${log.respon || 0}</td>
+    </tr>`;
+  }).join("");
+
+  renderChart(labels, totalPostsData, responData);
+}
+
+async function addClosingEntry() {
+  if (!activeProfile || !["ADMIN", "MANAGER", "LEADER"].includes(activeProfile.role)) return;
+  const memberKey = getTargetMemberKey();
+  const closingDate = $("closingDate").value || todayStr;
+  const monthKey = closingDate.slice(0, 7);
+  const clientType = $("closingClientType").value;
+  const prod = getSelectedProduct();
+  const qty = Math.max(1, num("closingQty") || 1);
+  const omset = num("autoOmset");
+  const closingValue = num("closingValue");
+  const refund = Math.max(0, closingValue - omset);
+  const commission = num("autoCommission");
+  const total = refund + commission;
+
+  await addDoc(collection(db, "members", memberKey, "monthlyStats", monthKey, "closings"), {
+    date: closingDate, clientType, productId: prod.id, product: prod.name, qty, omset, closingValue, refund, commission, totalPenghasilan: total
+  });
+
+  const monthRef = doc(db, "members", memberKey, "monthlyStats", monthKey);
+  const snap = await getDoc(monthRef);
+  const cur = snap.exists() ? snap.data() : { omsetBulan: 0, komisi: 0, refund: 0, klienBaru: 0, klienLama: 0 };
+
+  await setDoc(monthRef, {
+    ...cur,
+    omsetBulan: Number(cur.omsetBulan || 0) + omset,
+    klienBaru: Number(cur.klienBaru || 0) + (clientType === "baru" ? 1 : 0),
+    klienLama: Number(cur.klienLama || 0) + (clientType === "lama" ? 1 : 0),
+    komisi: Number(cur.komisi || 0) + commission,
+    refund: Number(cur.refund || 0) + refund
+  }, { merge: true });
+
+  $("monthPicker").value = monthKey;
+  $("closingQty").value = 1;
+  applySelectedProductDefaults();
+  alert(`Closingan "${prod.name}" tercatat! Refund: ${formatRupiah(refund)} + Komisi: ${formatRupiah(commission)} = ${formatRupiah(total)}`);
+  await loadAndRender();
+}
+
+async function saveManagerData() {
+  if (!activeProfile || !["ADMIN", "MANAGER", "LEADER"].includes(activeProfile.role)) return;
+  const memberKey = getTargetMemberKey();
+  const monthKey = getSelectedMonthKey();
+  await setDoc(doc(db, "members", memberKey, "monthlyStats", monthKey), {
+    targetPenghasilan: num("inputTargetPenghasilan"),
+    omsetBulan: num("inputOmsetBulan"),
+    sphInvoiceStatus: $("inputSphInvoiceStatus").value,
+    sph: num("inputSph"),
+    inv: num("inputInv"),
+    nilaiSphInv: num("inputNilaiSphInv"),
+    komisi: num("inputKomisi"),
+    refund: num("inputRefund")
+  }, { merge: true });
+  alert(`Data ${formatMonthLabel(monthKey)} tersimpan!`);
+  await loadAndRender();
+}
+
+async function saveDailyPost() {
+  if (!activeProfile || activeProfile.role !== "CRO") return;
+  const memberKey = getTargetMemberKey();
+  const date = $("postDate").value;
+  if (!date) return alert("Pilih tanggal terlebih dahulu!");
+  await setDoc(doc(db, "members", memberKey, "dailyLogs", date), {
+    date, fb: num("postFb"), li: num("postLi"), wa: num("postWa"), tt: num("postTt"), ig: num("postIg"), respon: num("postRespon")
+  });
+  alert("Postingan harian tersimpan!");
+  await loadAndRender();
+}
+
+function renderChart(labels, posts, responses) {
+  const ctx = $("performanceChart").getContext("2d");
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "Total Postingan (Semua Medsos)", data: posts, backgroundColor: "rgba(59, 130, 246, 0.7)", borderRadius: 6 },
+        { label: "Total Respon Masuk", data: responses, type: "line", borderColor: "rgba(16, 185, 129, 1)", backgroundColor: "rgba(16, 185, 129, 0.2)", borderWidth: 3, tension: 0.3, fill: true }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+  });
+}
+</script>
+</body>
+</html>
